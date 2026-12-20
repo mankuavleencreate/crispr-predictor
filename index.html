@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CRISPR Cut Accuracy Predictor</title>
+<meta name="claude:search" content="School science project tool that checks a CRISPR-Cas9 guide RNA against a target DNA site and PAM. Shows an on-target efficiency score, a cut accuracy score, a letter-by-letter alignment of mismatches and a plain-English verdict. Similar to simplified guide RNA design and off-target checkers.">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--navy:#0F172A;--ice:#F0F7FF;--line:#D6E6FB;--royal:#2563EB;--sky:#0EA5E9;--mu:#5B6B85;--ok:#059669;--okb:#D1FAE5;--am:#D97706;--amb:#FEF3C7;--co:#E5484D;--cob:#FDE3E3;--cot:#B42318;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:#fff;color:var(--navy);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1020px;margin:auto;padding:36px 20px 28px}
+h1{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:1.02rem;margin:0 0 4px}
+.sub{color:var(--mu);margin:0 0 28px;max-width:62ch}
+.card{background:var(--ice);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 6px 20px rgba(37,99,235,.07);margin-bottom:20px}
+.presets{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.presets span{font-size:.9rem;color:var(--mu);margin-right:4px}
+.pre{background:#fff;color:var(--royal);border:1.5px solid var(--royal);border-radius:999px;padding:8px 16px;font:600 .9rem system-ui,sans-serif;cursor:pointer}
+.pre:hover{background:#EAF2FF}
+.pre[aria-pressed=true]{background:var(--royal);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.fields{display:grid;grid-template-columns:1fr 1fr 130px;gap:16px}
+@media(max-width:760px){.fields{grid-template-columns:1fr}}
+label{display:block;font-weight:600;font-size:.9rem;margin-bottom:6px}
+input{width:100%;font:1.05rem var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--navy)}
+input[aria-invalid=true]{border-color:var(--co)}
+.hint{font-size:.8rem;color:var(--mu);min-height:1.3em;margin-top:5px}
+.hint.bad{color:var(--cot)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+.two .card{margin:0}
+.q{color:var(--mu);font-size:.85rem;margin:0 0 12px}
+.big{font-size:3.2rem;font-weight:700;line-height:1;letter-spacing:-.03em}
+.big small{font-size:1rem;color:var(--mu);font-weight:500;letter-spacing:0}
+.meter{height:10px;background:#fff;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:12px 0}
+.meter i{display:block;height:100%;border-radius:99px}
+.badge{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:600;font-size:.85rem}
+.b-ok{background:var(--okb);color:#065F46}.b-am{background:var(--amb);color:#92400E}.b-co{background:var(--cob);color:var(--cot)}
+ul.f{list-style:none;margin:14px 0 0;padding:0;font-size:.88rem}
+ul.f li{padding:4px 0 4px 22px;position:relative}
+ul.f li:before{content:"";position:absolute;left:2px;top:.62em;width:9px;height:9px;border-radius:50%;background:var(--ok)}
+ul.f li.w:before{background:var(--am)}ul.f li.x:before{background:var(--co)}
+.scroll{overflow-x:auto;padding-bottom:6px}
+.al{display:grid;grid-template-columns:104px repeat(23,minmax(27px,1fr));min-width:760px;row-gap:3px;font-family:var(--mono)}
+.al>div{text-align:center}
+.rl{font:600 .78rem system-ui,sans-serif;color:var(--mu);text-align:left!important;align-self:center}
+.reg{font:600 .74rem system-ui,sans-serif;color:var(--mu);border-bottom:3px solid var(--line);padding-bottom:3px;margin:0 1px}
+.reg.seed{border-color:var(--sky);color:#0369A1}.reg.pam{border-color:var(--navy);color:var(--navy)}
+.pos{font-size:.7rem;color:var(--mu)}
+.c{font-size:1.1rem;font-weight:600;padding:6px 0;margin:0 1px;border-radius:6px}
+.c.m{background:#DBEAFE;color:#1E3A8A}.c.m.s{background:#BFDBFE}
+.c.x{background:var(--co);color:#fff}
+.c.e{color:#9AA8BD;background:transparent}
+.c.pok{background:var(--okb);color:#065F46}.c.pam{background:var(--amb);color:#92400E}.c.pbad{background:var(--cob);color:var(--cot)}
+.mk{font-size:.9rem;color:var(--mu)}.mk.x{color:var(--cot);font-weight:700}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:.8rem;color:var(--mu);margin-top:12px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.verdict{border-left:5px solid var(--royal)}
+.verdict p{margin:6px 0 0;max-width:72ch}
+.empty{color:var(--mu);padding:18px 0}
+footer{font-size:.8rem;color:var(--mu);border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 24px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 16px;font:600 .95rem system-ui,sans-serif;color:var(--mu);cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--royal);border-color:var(--royal)}
+.tabs button:hover{color:var(--navy)}
+.tabs button:focus-visible,.go:focus-visible,textarea:focus-visible,summary:focus-visible,.opt:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-bottom:20px}
+.grid3 .card{margin:0}
+.lead{font-size:1.1rem;max-width:62ch}
+textarea{width:100%;font:.95rem var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);resize:vertical}
+textarea.plain,input.plain{font:1rem system-ui,sans-serif;letter-spacing:0;text-transform:none}
+input[type=checkbox]{width:auto;margin-right:8px}
+.chk{font-weight:500;margin:12px 0 0}
+.go{background:var(--royal);color:#fff;border:0;border-radius:999px;padding:10px 20px;font:600 .95rem system-ui,sans-serif;cursor:pointer;margin:14px 10px 0 0}
+.go:hover{background:#1D4ED8}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:16px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+td.m{font-family:var(--mono);letter-spacing:.06em}
+.tw{overflow-x:auto}
+.ent{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
+.ent h3{margin:0;font-size:1rem}.ent small{color:var(--mu)}.ent p{margin:6px 0}
+.del{background:none;border:0;color:var(--cot);cursor:pointer;font:600 .85rem system-ui,sans-serif;padding:0}
+details{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px}
+summary{cursor:pointer;font-weight:600}
+details p{margin:8px 0 2px;color:var(--mu)}
+.qz{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
+.qz p{margin:0 0 8px;font-weight:600}
+.opt{background:#fff;border:1.5px solid var(--royal);color:var(--royal);border-radius:999px;padding:7px 14px;margin:0 8px 6px 0;font:600 .88rem system-ui,sans-serif;cursor:pointer}
+.fb{font-size:.9rem;margin-top:6px}
+</style></head><body><div class="page">
+<h1>CRISPR Cut Accuracy Predictor</h1>
+<p class="sub">Check how well a guide RNA matches a DNA target, and whether Cas9 might cut the wrong place by accident.</p>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+<button role="tab" id="nb-home" aria-selected="true">Home</button>
+<button role="tab" id="nb-predict" aria-selected="false">Predictor</button>
+<button role="tab" id="nb-batch" aria-selected="false">Batch Check</button>
+<button role="tab" id="nb-learn" aria-selected="false">Learn</button>
+<button role="tab" id="nb-notes" aria-selected="false">Lab Notebook</button>
+</nav>
+
+<div class="panel" id="tab-home" role="tabpanel">
+<section class="card"><h2 style="font-size:1.5rem">Will Cas9 cut where you mean it to?</h2>
+<p class="lead">CRISPR-Cas9 uses a short guide RNA to find a matching spot in DNA. If the match is imperfect, it can sometimes cut the wrong place. This project lets you test guides, compare them and learn why some mismatches matter more than others.</p></section>
+<div class="grid3">
+<section class="card"><h2>Predictor</h2><p class="q">Score one guide against one target and see the alignment.</p><button class="go" data-go="predict">Open predictor</button></section>
+<section class="card"><h2>Batch Check</h2><p class="q">Paste several candidate guides and rank them for one target.</p><button class="go" data-go="batch">Check many guides</button></section>
+<section class="card"><h2>Learn</h2><p class="q">How guides, PAMs and the seed region work, plus a short quiz.</p><button class="go" data-go="learn">Start learning</button></section>
+<section class="card"><h2>Lab Notebook</h2><p class="q">Write down what you tried and keep results with your notes.</p><button class="go" data-go="notes">Open notebook</button></section>
+</div></div>
+
+<div class="panel" id="tab-predict" role="tabpanel" hidden>
+<section class="card" aria-label="Inputs">
+<div class="presets"><span>Try an example:</span>
+<button class="pre" data-p="0" aria-pressed="false">Accurate Match</button>
+<button class="pre" data-p="1" aria-pressed="false">Risky Off-Target</button>
+<button class="pre" data-p="2" aria-pressed="false">Safe Mismatch</button></div>
+<div class="fields">
+<div><label for="g">Guide RNA (20 nt)</label><input id="g" autocomplete="off" spellcheck="false" maxlength="24" aria-describedby="gh"><div class="hint" id="gh"></div></div>
+<div><label for="t">Target DNA (20 nt)</label><input id="t" autocomplete="off" spellcheck="false" maxlength="24" aria-describedby="th"><div class="hint" id="th"></div></div>
+<div><label for="p">PAM (3 nt)</label><input id="p" autocomplete="off" spellcheck="false" maxlength="5" aria-describedby="ph"><div class="hint" id="ph"></div></div>
+</div></section>
+
+<div id="out" aria-live="polite">
+<div class="two"><section class="card" id="eff"></section><section class="card" id="spec"></section></div>
+<section class="card" style="margin-top:20px"><h2>Letter-by-letter alignment</h2>
+<p class="q">The guide is compared with the target strand, read 5′ to 3′. The PAM sits right after position 20.</p>
+<div class="scroll"><div class="al" id="al"></div></div>
+<div class="key"><span><i style="background:#DBEAFE"></i>Match</span><span><i style="background:var(--co)"></i>Mismatch</span><span><i style="background:var(--okb)"></i>Valid PAM (NGG)</span><span><i style="background:var(--amb)"></i>Weak PAM (NAG)</span><span><i style="background:var(--cob)"></i>Unrecognized PAM</span></div></section>
+<section class="card verdict"><h2>Plain-English verdict</h2><div id="vd"></div></section>
+</div>
+</div>
+
+<div class="panel" id="tab-batch" role="tabpanel" hidden>
+<section class="card"><h2>Batch guide check</h2>
+<p class="q">Enter one target site, then list candidate guides (one per line, 20 letters each). Guides are ranked by cut score, then efficiency.</p>
+<div class="fields" style="grid-template-columns:2fr 1fr"><div><label for="bt">Target DNA (20 nt)</label><input id="bt" autocomplete="off" spellcheck="false" maxlength="24"></div><div><label for="bp">PAM (3 nt)</label><input id="bp" autocomplete="off" spellcheck="false" maxlength="5"></div></div>
+<label for="bg" style="margin-top:16px">Candidate guides</label><textarea id="bg" rows="6" spellcheck="false"></textarea>
+<button class="go" id="bgo">Score guides</button><button class="pre" id="bex" style="margin-top:14px">Load example</button>
+<div class="hint" id="bh"></div><div id="bres" class="tw"></div></section></div>
+
+<div class="panel" id="tab-learn" role="tabpanel" hidden>
+<section class="card"><h2>How Cas9 picks its target</h2>
+<details open><summary>Guide RNA</summary><p>A 20-letter RNA that matches the DNA site you want to cut. Cas9 carries it like a search query.</p></details>
+<details><summary>PAM (the “permission” signal)</summary><p>Cas9 only cuts next to a short motif called a PAM. For the common Cas9, NGG works well, NAG is weak, and other motifs rarely work.</p></details>
+<details><summary>Seed region (positions 13–20)</summary><p>The 8 letters closest to the PAM. Mismatches here usually stop Cas9 from binding, so they matter most.</p></details>
+<details><summary>Distal region (positions 1–12)</summary><p>Mismatches far from the PAM are often tolerated, which is how off-target cuts can happen at look-alike sites.</p></details>
+<details><summary>GC content and repeats</summary><p>Guides with 40–70% G and C tend to work better. Long runs like TTTT or GGGG can lower guide quality.</p></details></section>
+<section class="card"><h2>Test yourself</h2><div id="quiz"></div></section></div>
+
+<div class="panel" id="tab-notes" role="tabpanel" hidden>
+<section class="card"><h2>Lab notebook</h2><p class="q">Record what you tried and what you noticed. Entries are saved in this browser only.</p>
+<label for="nt">Title</label><input class="plain" id="nt" maxlength="80" autocomplete="off">
+<label for="nn" style="margin-top:14px">Notes</label><textarea class="plain" id="nn" rows="4"></textarea>
+<label class="chk"><input type="checkbox" id="na">Attach the current Predictor result</label>
+<button class="go" id="nsave">Save entry</button><span class="hint" id="nh" role="status"></span></section>
+<section class="card"><h2>Saved entries</h2><div id="nl"></div></section></div>
+
+<footer>This app uses simplified, educational rules inspired by published guide-design scoring ideas. It is not a clinical or genome-wide off-target predictor and should not be used to plan real experiments or treatments.</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let LAST=null;
+const PRESETS=[["GACCTGAGTCAGCTAAGCTC","GACCTGAGTCAGCTAAGCTC","TGG"],["GACCTGAGTCAGCTAAGCTC","GACATGAGTCAGCTAAGCTC","AGG"],["GACCTGAGTCAGCTAAGCTC","GACCTGAGTCAGCGACGAGC","CGG"]];
+const W=[.02,.02,.03,.03,.04,.12,.10,.04,.12,.05,.14,.16,.61,.85,.73,.83,.62,.80,.69,.58];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const tone=s=>s>=75?"ok":s>=50?"am":"co";
+const col={ok:"var(--ok)",am:"var(--am)",co:"var(--co)"};
+const clean=(v,u)=>{v=v.toUpperCase().replace(/\s/g,"");return u?v.replace(/U/g,"T"):v};
+
+function check(el,hint,len,ok){const v=el.value,bad=[...v].filter(c=>!ok.includes(c));let m="";
+ if(bad.length)m=`Not allowed: ${[...new Set(bad)].join(", ")}. Use ${ok.split("").join(", ")} only.`;
+ else if(v.length!==len)m=`${v.length}/${len} letters`;
+ else m=`${len}/${len} ✓`;
+ hint.textContent=m;const e=bad.length>0||v.length!==len;hint.className="hint"+(bad.length?" bad":"");el.setAttribute("aria-invalid",bad.length>0);return !e}
+
+function update(){
+ ["g","t","p"].forEach(i=>{$(i).value=clean($(i).value,i!=="p")});
+ const a=check($("g"),$("gh"),20,"ATCG"),b=check($("t"),$("th"),20,"ATCG"),c=check($("p"),$("ph"),3,"ATCGN");
+ document.querySelectorAll(".pre").forEach(x=>{const p=PRESETS[x.dataset.p];x.setAttribute("aria-pressed",p[0]==$("g").value&&p[1]==$("t").value&&p[2]==$("p").value)});
+ if(!(a&&b&&c)){LAST=null;["eff","spec","al","vd"].forEach(i=>$(i).innerHTML="");$("eff").innerHTML=$("spec").innerHTML=`<p class="empty">Enter a 20-letter guide, a 20-letter target and a 3-letter PAM to see results.</p>`;return}
+ analyze($("g").value,$("t").value,$("p").value)}
+
+function analyze(g,t,pam){
+ // On-target efficiency
+ const gcN=[...g].filter(x=>x==="G"||x==="C").length,gc=gcN*5;let pen=0;
+ const inR=gc>=40&&gc<=70;if(gc<40)pen+=(40-gc)*1.5;if(gc>70)pen+=(gc-70)*1.5;
+ const runs=[...g.matchAll(/A{4,}|C{4,}|G{4,}|T{4,}/g)].map(m=>({s:m[0],i:m.index+1}));
+ runs.forEach(r=>{pen+=({T:25,G:20}[r.s[0]]||15)+5*(r.s.length-4)});
+ const eff=Math.round(clamp(100-pen,0,100)),et=tone(eff);
+ // Specificity
+ const mm=[];for(let i=0;i<20;i++)if(g[i]!==t[i])mm.push(i+1);
+ const pamT=pam[1]==="G"&&pam[2]==="G"?"NGG":pam[1]==="A"&&pam[2]==="G"?"NAG":"other";
+ const pf={NGG:1,NAG:.2,other:.02}[pamT];
+ const prob=mm.reduce((p,i)=>p*(1-W[i-1]),pf),spec=Math.round(prob*100);
+ const seed=mm.filter(i=>i>=13),dist=mm.filter(i=>i<13);
+ let st,lab;
+ if(!mm.length&&pamT==="NGG"){st="ok";lab="Accurate cut expected"}
+ else if(!mm.length){st="am";lab=pamT==="NAG"?"Weak cut potential":"PAM blocks cutting"}
+ else if(prob>=.5){st="co";lab="High off-target risk"}
+ else if(prob>=.15){st="am";lab="Possible off-target cut"}
+ else{st="ok";lab="Cut unlikely: low risk"}
+ // Cards
+ $("eff").innerHTML=`<h2>On-target efficiency</h2><p class="q">Basic guide RNA quality</p><div class="big" style="color:${col[et]}">${eff}<small> / 100</small></div><div class="meter"><i style="width:${eff}%;background:${col[et]}"></i></div>
+ <span class="badge b-${et}">${eff>=75?"Good guide":eff>=50?"Fair guide":"Poor guide"}</span>
+ <ul class="f"><li class="${inR?"":"x"}">GC content ${gc}% (${inR?"inside":"outside"} the ideal 40–70%)</li>${runs.length?runs.map(r=>`<li class="x">Repeat ${r.s} at positions ${r.i}–${r.i+r.s.length-1}</li>`).join(""):`<li>No repeats of 4 or more identical letters</li>`}</ul>`;
+ $("spec").innerHTML=`<h2>Specificity / cut accuracy</h2><p class="q">How likely Cas9 is to cut at this site</p><div class="big" style="color:${col[st]}">${spec}<small> / 100</small></div><div class="meter"><i style="width:${spec}%;background:${col[st]}"></i></div>
+ <span class="badge b-${st}">${lab}</span>
+ <ul class="f"><li class="${mm.length?"w":""}">${mm.length?`${mm.length} mismatch${mm.length>1?"es":""} (${seed.length} in seed, ${dist.length} distal)`:"No mismatches"}</li><li class="${pamT==="NGG"?"":pamT==="NAG"?"w":"x"}">PAM ${pam}: ${pamT==="NGG"?"strong (NGG)":pamT==="NAG"?"weak (NAG)":"not recognized"}</li></ul>`;
+ // Alignment
+ let h=`<div></div><div class="reg" style="grid-column:2/14">Distal region (1–12)</div><div class="reg seed" style="grid-column:14/22">Seed region (13–20)</div><div class="reg pam" style="grid-column:22/25">PAM</div>`;
+ h+=`<div class="rl">Position</div>`+[...Array(20)].map((_,i)=>`<div class="pos">${i+1}</div>`).join("")+`<div class="pos">+1</div><div class="pos">+2</div><div class="pos">+3</div>`;
+ h+=`<div class="rl">Guide RNA 5′→3′</div>`+[...g].map((x,i)=>`<div class="c ${g[i]===t[i]?"m":"x"}${i>=12&&g[i]===t[i]?" s":""}">${x}</div>`).join("")+`<div class="c e">·</div><div class="c e">·</div><div class="c e">·</div>`;
+ h+=`<div></div>`+[...g].map((x,i)=>`<div class="mk ${g[i]===t[i]?"":"x"}" aria-label="${g[i]===t[i]?"match":"mismatch"}">${g[i]===t[i]?"|":"✕"}</div>`).join("")+`<div></div><div></div><div></div>`;
+ const pc={NGG:"pok",NAG:"pam",other:"pbad"}[pamT];
+ h+=`<div class="rl">Target DNA 5′→3′</div>`+[...t].map(x=>`<div class="c e" style="color:var(--navy)">${x}</div>`).join("")+[...pam].map(x=>`<div class="c ${pc}">${x}</div>`).join("");
+ $("al").innerHTML=h;LAST={g,t,pam,eff,spec,lab};
+ // Verdict
+ const effL=eff>=80?"high":eff>=55?"moderate":"low";
+ const s1=`The guide has ${gc}% GC content${inR?", inside the ideal 40–70% range":", outside the ideal 40–70% range"}${runs.length?` and contains a repeat (${runs.map(r=>r.s).join(", ")}) that can weaken it`:" with no long repeats"}, so its on-target efficiency is ${effL}.`;
+ let s2,s3;
+ if(!mm.length){s2=pamT==="NGG"?"Every base matches and the NGG PAM is present, so Cas9 should recognize the site and cut exactly where intended.":pamT==="NAG"?"Every base matches, but a NAG PAM is only a weak signal for Cas9, so cutting would be inefficient.":`Every base matches, but ${pam} is not a PAM that Cas9 recognizes, so it is very unlikely to cut here.`;
+  s3=st==="ok"?"Overall, this is a well-matched, accurate target.":"Overall, the PAM is the limiting factor, so a different target site with an NGG PAM would work better."}
+ else{const where=!seed.length?"all in the distal region, which Cas9 tolerates fairly well":!dist.length?"all in the seed region next to the PAM, where Cas9 is very sensitive":`${seed.length} in the sensitive seed region and ${dist.length} in the distal region`;
+  s2=`There ${mm.length>1?"are":"is"} ${mm.length} mismatch${mm.length>1?"es":""} (position${mm.length>1?"s":""} ${mm.join(", ")}), ${where}${pamT==="NGG"?"":pamT==="NAG"?", and the NAG PAM is weak":", and the PAM is not recognized"}.`;
+  s3=st==="co"?"Overall, Cas9 could still cut this site by accident, so it is a real off-target risk.":st==="am"?"Overall, an accidental cut here is possible but less likely, so it deserves a closer look.":"Overall, Cas9 is very unlikely to cut this site, so the off-target risk is low."}
+ $("vd").innerHTML=`<p>${s1}</p><p>${s2} ${s3}</p>`;
+}
+const TABS=["home","predict","batch","learn","notes"];
+function show(n,skip){TABS.forEach(x=>{$("tab-"+x).hidden=x!==n;const b=$("nb-"+x);b.setAttribute("aria-selected",x===n);b.tabIndex=x===n?0:-1});if(!skip){try{history.replaceState(null,"","#"+n)}catch(e){}window.scrollTo(0,0)}}
+TABS.forEach((x,i)=>{const b=$("nb-"+x);b.onclick=()=>show(x);b.onkeydown=e=>{const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(d){const n=TABS[(i+d+TABS.length)%TABS.length];show(n);$("nb-"+n).focus()}}});
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>show(b.dataset.go));
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(TABS.includes(h))show(h,1)});
+// Batch
+function quick(g,t,pam){const gc=[...g].filter(x=>"GC".includes(x)).length*5;let pen=gc<40?(40-gc)*1.5:gc>70?(gc-70)*1.5:0;
+(g.match(/A{4,}|C{4,}|G{4,}|T{4,}/g)||[]).forEach(r=>pen+=({T:25,G:20}[r[0]]||15)+5*(r.length-4));
+const mm=[];for(let i=0;i<20;i++)if(g[i]!==t[i])mm.push(i+1);
+const pf=pam[1]==="G"&&pam[2]==="G"?1:pam[1]==="A"&&pam[2]==="G"?.2:.02,prob=mm.reduce((p,i)=>p*(1-W[i-1]),pf);
+const st=!mm.length?(pf===1?"ok":"am"):prob>=.5?"co":prob>=.15?"am":"ok";
+const lab=!mm.length?(pf===1?"Accurate cut":pf===.2?"Weak PAM":"PAM blocks cutting"):prob>=.5?"High off-target risk":prob>=.15?"Possible off-target":"Cut unlikely";
+return{eff:Math.round(clamp(100-pen,0,100)),spec:Math.round(prob*100),mm:mm.length,st,lab}}
+$("bex").onclick=()=>{$("bt").value=PRESETS[0][1];$("bp").value="TGG";$("bg").value=["GACCTGAGTCAGCTAAGCTC","GACATGAGTCAGCTAAGCTC","GACCTGAGTCAGCGACGAGC","GACCTGAGTTTTCTAAGCTC"].join("\n")};
+$("bgo").onclick=()=>{const t=clean($("bt").value,1),p=clean($("bp").value),hb=$("bh");$("bres").innerHTML="";
+if(!/^[ATCG]{20}$/.test(t)||!/^[ATCGN]{3}$/.test(p)){hb.className="hint bad";hb.textContent="Enter a 20-letter A/T/C/G target and a 3-letter PAM first.";return}
+const L=$("bg").value.split(/\n/).map(x=>clean(x,1)).filter(Boolean);
+if(!L.length){hb.className="hint bad";hb.textContent="Add at least one guide.";return}
+hb.className="hint";hb.textContent=`${L.length} guide${L.length>1?"s":""} scored.`;
+const R=L.map(g=>/^[ATCG]{20}$/.test(g)?{g,...quick(g,t,p)}:{g,bad:1});
+R.sort((a,b)=>(b.bad?-1:0)-(a.bad?-1:0)||(b.spec-a.spec)||(b.eff-a.eff));
+const B={ok:"b-ok",am:"b-am",co:"b-co"};
+$("bres").innerHTML=`<table><thead><tr><th>#</th><th>Guide</th><th>Efficiency</th><th>Cut score</th><th>Mismatches</th><th>Result</th></tr></thead><tbody>`+R.map((r,i)=>r.bad?`<tr><td>${i+1}</td><td class="m">${r.g.replace(/[^ATCGN]/g,"?").slice(0,24)}</td><td colspan="4">Invalid: needs exactly 20 letters from A, T, C, G</td></tr>`:`<tr><td>${i+1}</td><td class="m">${r.g}</td><td>${r.eff}</td><td>${r.spec}</td><td>${r.mm}</td><td><span class="badge ${B[r.st]}">${r.lab}</span></td></tr>`).join("")+`</tbody></table>`};
+// Quiz
+const QZ=[["One mismatch at position 3, far from the PAM. What is most likely?",["Cas9 still cuts","Cas9 will not cut"],0,"Distal mismatches are usually tolerated, so this is an off-target risk."],["Mismatches at positions 17 and 19, right next to the PAM. What is most likely?",["Cas9 still cuts","Cas9 probably will not cut"],1,"Seed-region mismatches strongly block binding."],["Which PAM gives the strongest cutting?",["NGG","NAG","NCC"],0,"NGG is the standard PAM for the common Cas9; NAG is weak."]];
+$("quiz").innerHTML=QZ.map((q,i)=>`<div class="qz" data-i="${i}"><p>${q[0]}</p>${q[1].map((o,j)=>`<button class="opt" data-j="${j}">${o}</button>`).join("")}<div class="fb" aria-live="polite"></div></div>`).join("");
+$("quiz").onclick=e=>{const b=e.target.closest(".opt");if(!b)return;const d=b.closest(".qz"),q=QZ[d.dataset.i],ok=+b.dataset.j===q[2],f=d.querySelector(".fb");f.style.color=ok?"#065F46":"var(--cot)";f.textContent=(ok?"Correct. ":"Not quite. ")+q[3]};
+// Notebook
+let NOTES=[];try{NOTES=JSON.parse(localStorage.getItem("crispr-notes")||"[]")}catch(e){}
+function drawNotes(){const box=$("nl");box.textContent="";if(!NOTES.length){const p=document.createElement("p");p.className="empty";p.textContent="No entries yet. Save your first note above.";box.append(p);return}
+NOTES.forEach((n,i)=>{const d=document.createElement("div");d.className="ent";const h=document.createElement("h3");h.textContent=n.title;const s=document.createElement("small");s.textContent=n.date;d.append(h,s);
+if(n.text){const p=document.createElement("p");p.textContent=n.text;d.append(p)}
+if(n.res){const p=document.createElement("p");p.style.fontFamily="var(--mono)";p.style.fontSize=".85rem";p.textContent=n.res;d.append(p)}
+const x=document.createElement("button");x.className="del";x.textContent="Delete entry";x.onclick=()=>{NOTES.splice(i,1);saveNotes();drawNotes()};d.append(x);box.append(d)})}
+function saveNotes(){try{localStorage.setItem("crispr-notes",JSON.stringify(NOTES))}catch(e){}}
+$("nsave").onclick=()=>{const t=$("nt").value.trim(),x=$("nn").value.trim(),h=$("nh");
+if(!t){h.className="hint bad";h.textContent="Add a title first.";return}
+if($("na").checked&&!LAST){h.className="hint bad";h.textContent="Fill in a valid guide, target and PAM on the Predictor tab first.";return}
+const res=$("na").checked?`${LAST.g} vs ${LAST.t} + ${LAST.pam}: efficiency ${LAST.eff}, cut score ${LAST.spec} (${LAST.lab})`:"";
+NOTES.unshift({title:t,text:x,res,date:new Date().toLocaleDateString()});saveNotes();drawNotes();$("nt").value=$("nn").value="";$("na").checked=false;h.className="hint";h.textContent="Saved."};
+drawNotes();
+["g","t","p"].forEach(i=>$(i).addEventListener("input",update));
+document.querySelectorAll(".pre").forEach(b=>b.onclick=()=>{const p=PRESETS[b.dataset.p];$("g").value=p[0];$("t").value=p[1];$("p").value=p[2];update()});
+document.querySelector(".pre").click();
+{const h0=location.hash.slice(1);show(TABS.includes(h0)?h0:"home",1)}
+</script></body></html>
